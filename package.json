@@ -87,6 +87,9 @@
     },
     "file-entry-cache": {
       "flat-cache": "4.0.1"
+    },
+    "@tinyhttp/res": {
+      "@tinyhttp/send": "2.2.14"
     }
   }
 }
