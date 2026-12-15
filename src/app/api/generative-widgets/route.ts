@@ -57,13 +57,13 @@ const jsonValueSchema: z.ZodType<JsonValue> = z.lazy(() =>
     z.boolean(),
     z.null(),
     z.array(jsonValueSchema),
-    z.record(jsonValueSchema),
+    z.record(z.string(), jsonValueSchema),
   ]),
 );
 
 const generatedWidgetSchema = z.object({
   template: z.string().min(1),
-  data: z.record(jsonValueSchema),
+  data: z.record(z.string(), jsonValueSchema),
   theme: z.enum(["light", "dark"]),
   designSpec: z.string().min(1),
 });
