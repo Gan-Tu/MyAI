@@ -19,7 +19,7 @@ import { Switch } from "@/components/base/switch";
 import AnimatedSparkleIcon from "@/components/animated-sparkle";
 import CreditFooter from "@/components/credit-footer";
 import { useCredits } from "@/hooks/credits";
-import { defaultWidgetGenerationModel, supportedLanguageModels } from "@/lib/models";
+import { defaultWidgetGenerationModel, languageModelOptions } from "@/lib/models";
 import { WidgetRenderer } from "@tugan/widgets";
 import * as Headless from "@headlessui/react";
 import {
@@ -418,13 +418,13 @@ export default function GenerativeWidgets({
                       className="max-w-fit text-sm"
                       disabled={isLoading}
                     >
-                      {supportedLanguageModels.map((model) => (
+                      {languageModelOptions.map(({ id, displayName }) => (
                         <option
-                          key={model}
-                          value={model}
+                          key={id}
+                          value={id}
                           className="text-end text-sm"
                         >
-                          {model}
+                          {displayName}
                         </option>
                       ))}
                     </Select>

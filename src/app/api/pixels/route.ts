@@ -10,16 +10,16 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { getImageModel, getImageModelMetadata } from '@/lib/models';
+import { getImageModel, getImageModelMetadata, getImageOptions } from '@/lib/models';
 import { checkRateLimit } from "@/lib/redis";
 import { ImageModelMetadata } from '@/lib/types';
 import { neon } from '@neondatabase/serverless';
 import { put } from '@vercel/blob';
-import { generateId, generateImage, ImageModel, JSONValue } from 'ai';
+import { generateId, generateImage, JSONValue } from 'ai';
 import { NextResponse } from 'next/server';
 
-// Allow streaming responses up to 30 seconds
-export const maxDuration = 30;
+// Include Replicate polling and blob storage for slower image models.
+export const maxDuration = 180;
 
 const sql = neon(process.env.DATABASE_URL!);
 
@@ -65,32 +65,25 @@ export async function POST(req: Request) {
   }
 
   if (!modelSpec || !model) {
-    return NextResponse.json({ error: "Faield to initialize image model." }, { status: 400 })
+    return NextResponse.json({ error: "Failed to initialize image model." }, { status: 400 })
   }
 
-  let { aspectRatio, ...restOfOptions } = options;
-  if (modelSpec.defaultParameters) {
-    restOfOptions = {
-      ...(restOfOptions || {}),
-      ...modelSpec.defaultParameters
-    }
-  }
-  let providerOptions = restOfOptions ? {
-    [modelSpec.provider]: {
-      ...restOfOptions,
-    }
-  } : undefined;
-  console.log("providerOptions", providerOptions);
+  const { aspect_ratio, ...parameters } = getImageOptions(modelSpec, {
+    ...options,
+    aspect_ratio: options.aspect_ratio ?? options.aspectRatio,
+  });
 
   try {
     const { image } = await generateImage({
-      model: model,
-      prompt: prompt,
-      aspectRatio: (aspectRatio as `${number}:${number}`) || undefined,
-      providerOptions: providerOptions
+      model,
+      prompt,
+      aspectRatio: aspect_ratio as `${number}:${number}` | undefined,
+      providerOptions: {
+        [modelSpec.provider]: { ...parameters, ...modelSpec.defaultParameters },
+      },
     });
 
-    const fileExt = options.output_format || "webp";
+    const fileExt = image.mediaType === "image/jpeg" ? "jpg" : image.mediaType.split("/")[1];
     const fileName = `${generateId()}.${fileExt}`;
     const imageBuffer = Buffer.from(image.uint8Array);
 
@@ -127,7 +120,7 @@ export async function POST(req: Request) {
   } catch (error) {
     console.error(error);
     return NextResponse.json(
-      { error: `Faield to generate and store the image: ${error}` }, { status: 500 }
+      { error: `Failed to generate and store the image: ${error}` }, { status: 500 }
     )
   }
 

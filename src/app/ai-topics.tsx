@@ -19,7 +19,7 @@ import { Switch, SwitchField } from "@/components/base/switch";
 import { useColorTheme } from "@/hooks/color-theme";
 import { useCredits } from "@/hooks/credits";
 import { useResetExpansion } from "@/hooks/reset-expansion";
-import { defaultLanguageModel, supportedLanguageModels } from "@/lib/models";
+import { defaultLanguageModel, languageModelOptions } from "@/lib/models";
 import { entityCardSchema } from "@/lib/schema";
 import { ImageSearchResult } from "@/lib/types";
 import { experimental_useObject as useObject } from "@ai-sdk/react";
@@ -168,13 +168,13 @@ export default function AiTopics({ q, defaultModel }: AiTopicsProps) {
                       className="max-w-fit text-sm"
                       disabled={isLoading}
                     >
-                      {supportedLanguageModels.map((model) => (
+                      {languageModelOptions.map(({ id, displayName }) => (
                         <option
-                          key={model}
-                          value={model}
+                          key={id}
+                          value={id}
                           className="text-end text-sm"
                         >
-                          {model}
+                          {displayName}
                         </option>
                       ))}
                     </Select>

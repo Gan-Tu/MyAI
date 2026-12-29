@@ -20,14 +20,17 @@ import { Switch, SwitchField } from "@/components/base/switch";
 import CreditFooter from "@/components/credit-footer";
 import { useCredits } from "@/hooks/credits";
 import { useSession } from "@/hooks/session";
-import { getImageModelMetadata, supportedImageModels } from "@/lib/models";
-import { type ImageModelMetadata, type ImageModelParameter } from "@/lib/types";
+import {
+  getImageModelMetadata,
+  getImageOptions,
+  getImageParameters,
+  supportedImageModels,
+} from "@/lib/models";
 import { capitalizeFirstLetter } from "@/lib/utils";
 import * as Headless from "@headlessui/react";
 import { PhotoIcon } from "@heroicons/react/20/solid";
-import { JSONValue } from "ai";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import toast from "react-hot-toast";
 import OutputGallery from "./image-loader";
 
@@ -37,49 +40,19 @@ interface ImagesPageProps {
 }
 
 export default function PixelsPage({ q, defaultModel }: ImagesPageProps) {
-  const [input, setInput] = useState(q);
+  const [input, setInput] = useState(q ?? "");
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [model, setModel] = useState<string>(defaultModel);
-  const [providerOptions, setProviderOptions] = useState({});
+  const [model, setModel] = useState(defaultModel);
+  const [selections, setSelections] = useState<Record<string, string | boolean>>({});
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const { deduct } = useCredits();
   const { user } = useSession();
   const router = useRouter();
 
-  // Memoize modelSpec and parameters to prevent unnecessary recalculations
-  const modelSpec: ImageModelMetadata | null = useMemo(
-    () => getImageModelMetadata(model),
-    [model],
-  );
-  const creditsCost: number = modelSpec?.creditsCost || 1;
-
-  const parameters: ImageModelParameter[] = useMemo(() => {
-    const params: ImageModelParameter[] = [];
-    if (modelSpec?.aspectRatio?.length) {
-      params.push({
-        name: "aspect_ratio",
-        options: modelSpec.aspectRatio,
-      });
-    }
-    return params.concat(modelSpec?.parameters || []);
-  }, [modelSpec]);
-
-  useEffect(() => {
-    if (parameters.length > 0) {
-      const options: Record<string, JSONValue> = parameters.reduce(
-        (acc, element) => {
-          if ("options" in element) {
-            acc[element.name] = element.options[0];
-          } else {
-            acc[element.name] = element.default;
-          }
-          return acc;
-        },
-        {} as Record<string, JSONValue>,
-      );
-      setProviderOptions(options);
-    }
-  }, [parameters]);
+  const modelSpec = getImageModelMetadata(model) ?? supportedImageModels[0];
+  const { creditsCost } = modelSpec;
+  const parameters = getImageParameters(modelSpec);
+  const providerOptions = getImageOptions(modelSpec, selections);
 
   const fetchPrediction = async () => {
     if (!input) {
@@ -94,15 +67,15 @@ export default function PixelsPage({ q, defaultModel }: ImagesPageProps) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        prompt: `${modelSpec?.promptPrefix || ""}${input}${modelSpec?.promptSuffix || ""}`,
+        prompt: `${modelSpec.promptPrefix || ""}${input}${modelSpec.promptSuffix || ""}`,
         modelName: model,
         options: providerOptions,
         userId: user?.uid || "",
       }),
     });
+    if (!res.ok) throw new Error(`Image generation failed (${res.status})`);
     const { url } = await res.json();
     setImageUrl(url);
-    return;
   };
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -156,7 +129,10 @@ export default function PixelsPage({ q, defaultModel }: ImagesPageProps) {
                     <Select
                       name="model"
                       value={model}
-                      onChange={(e) => setModel(e.target.value)}
+                      onChange={(e) => {
+                        setModel(e.target.value);
+                        setSelections({});
+                      }}
                       className="max-w-fit text-sm"
                       disabled={isLoading}
                     >
@@ -184,12 +160,12 @@ export default function PixelsPage({ q, defaultModel }: ImagesPageProps) {
                         </Label>
                         <Select
                           name={param.name}
-                          defaultValue={param.options[0]}
+                          value={String(providerOptions[param.name])}
                           className="max-w-fit text-sm"
                           disabled={isLoading}
                           onChange={(e) => {
-                            setProviderOptions({
-                              ...providerOptions,
+                            setSelections({
+                              ...selections,
                               [param.name]: e.target.value,
                             });
                           }}
@@ -217,11 +193,11 @@ export default function PixelsPage({ q, defaultModel }: ImagesPageProps) {
                         </Label>
                         <Switch
                           name={param.name}
-                          defaultChecked={param.default}
+                          checked={Boolean(providerOptions[param.name])}
                           disabled={isLoading}
                           onChange={(val) => {
-                            setProviderOptions({
-                              ...providerOptions,
+                            setSelections({
+                              ...selections,
                               [param.name]: val,
                             });
                           }}
@@ -240,7 +216,7 @@ export default function PixelsPage({ q, defaultModel }: ImagesPageProps) {
                       autoFocus={true}
                       value={input}
                       placeholder={
-                        modelSpec?.descriptionPlaceholder ||
+                        modelSpec.descriptionPlaceholder ||
                         "Enter your description here..."
                       }
                       className="peer w-full cursor-text bg-transparent px-4 py-2.5 text-base text-slate-800 placeholder:text-zinc-400 focus:outline-hidden disabled:text-gray-500 lg:text-sm"

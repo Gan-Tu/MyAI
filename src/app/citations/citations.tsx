@@ -16,7 +16,7 @@ import { Button } from "@/components/base/button";
 import { Label } from "@/components/base/fieldset";
 import { Select } from "@/components/base/select";
 import { useCredits } from "@/hooks/credits";
-import { supportedLanguageModels, defaultLanguageModel } from "@/lib/models";
+import { languageModelOptions, defaultLanguageModel } from "@/lib/models";
 import { citationNeedsClassficationSchema } from "@/lib/schema";
 import * as Headless from "@headlessui/react";
 import { StopCircleIcon } from "@heroicons/react/20/solid";
@@ -104,13 +104,13 @@ export default function CitationsPage({ q, defaultModel }: CitationsPageProps) {
                       className="max-w-fit text-sm"
                       disabled={isLoading}
                     >
-                      {supportedLanguageModels.map((model) => (
+                      {languageModelOptions.map(({ id, displayName }) => (
                         <option
-                          key={model}
-                          value={model}
+                          key={id}
+                          value={id}
                           className="text-end text-sm"
                         >
-                          {model}
+                          {displayName}
                         </option>
                       ))}
                     </Select>

@@ -17,7 +17,7 @@ import { Label } from "@/components/base/fieldset";
 import { Select } from "@/components/base/select";
 import { MemoizedMarkdown } from "@/components/memoized-markdown";
 import { useCredits } from "@/hooks/credits";
-import { supportedLanguageModels, defaultLanguageModel } from "@/lib/models";
+import { languageModelOptions, defaultLanguageModel } from "@/lib/models";
 import { useCompletion } from "@ai-sdk/react";
 import * as Headless from "@headlessui/react";
 import { StopCircleIcon } from "@heroicons/react/20/solid";
@@ -97,13 +97,13 @@ export default function SummarizerPage({ defaultModel }: SummarizerPageProps) {
                       className="max-w-fit text-sm"
                       disabled={isLoading}
                     >
-                      {supportedLanguageModels.map((model) => (
+                      {languageModelOptions.map(({ id, displayName }) => (
                         <option
-                          key={model}
-                          value={model}
+                          key={id}
+                          value={id}
                           className="text-end text-sm"
                         >
-                          {model}
+                          {displayName}
                         </option>
                       ))}
                     </Select>

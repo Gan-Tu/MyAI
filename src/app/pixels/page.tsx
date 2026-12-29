@@ -10,7 +10,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { getImageModelMetadata, supportedImageModels } from "@/lib/models";
+import { defaultImageModel, getImageModelMetadata } from "@/lib/models";
 import PixelsPage from "./pixels";
 
 export const metadata = {
@@ -25,17 +25,13 @@ export default async function Page({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const { q, model: modelParam } = await searchParams;
-  const model = Array.isArray(modelParam)
-    ? modelParam.length > 0
-      ? getImageModelMetadata(modelParam[0])?.displayName || undefined
-      : undefined
-    : modelParam;
+  const model = Array.isArray(modelParam) ? modelParam[0] : modelParam;
   const query = Array.isArray(q) ? (q.length > 0 ? q[0] : undefined) : q;
   return (
     <div className="place-content-center p-6">
       <PixelsPage
         q={query}
-        defaultModel={model || supportedImageModels[0].displayName}
+        defaultModel={getImageModelMetadata(model ?? "")?.displayName ?? defaultImageModel}
       />
     </div>
   );
